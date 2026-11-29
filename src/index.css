@@ -1,0 +1,28 @@
+@tailwind base;@tailwind components;@tailwind utilities;
+body{@apply bg-navy-950 text-slate-200 font-sans antialiased}
+.card{@apply bg-navy-900 border border-white/5 rounded-xl}
+.inp{@apply w-full bg-navy-800 border border-white/10 rounded-lg px-3 py-2.5 text-sm outline-none focus:border-em-500 focus:ring-1 focus:ring-em-500}
+.btn{@apply inline-flex items-center gap-2 bg-em-500 hover:bg-em-400 text-navy-950 font-semibold text-sm px-4 py-2.5 rounded-lg transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white}
+.btn2{@apply inline-flex items-center gap-2 bg-navy-800 hover:bg-navy-700 text-slate-200 text-sm px-4 py-2.5 rounded-lg}
+@media print{
+  .no-print{display:none !important}
+  body{background:#fff !important;color:#000 !important}
+  .card,main,main *{background:#fff !important;color:#000 !important;border-color:#ccc !important;box-shadow:none !important}
+  main{padding:0 !important}
+}
+
+/* Mobile: no horizontal scroll, no scrollbars; tables turn into cards */
+@media (max-width:767px){
+  html,body{overflow-x:hidden}
+  *{scrollbar-width:none}
+  *::-webkit-scrollbar{display:none}
+  .overflow-x-auto{overflow-x:visible !important}
+  table,tbody{display:block;width:100%}
+  thead{display:none}
+  tr{display:block;margin:.5rem;padding:.5rem .75rem;border:1px solid rgba(255,255,255,.08);border-radius:.75rem;background:rgba(255,255,255,.02)}
+  td{display:flex;justify-content:space-between;gap:1rem;padding:.35rem 0 !important;border:0 !important;white-space:normal !important;max-width:none !important;overflow:visible !important;text-overflow:clip !important;text-align:right !important}
+  td::before{content:attr(data-label);color:#94a3b8;font-size:.75rem;flex-shrink:0;text-align:left}
+  td[colspan]{display:block;text-align:center !important}
+  td[colspan]::before{content:none}
+  td:empty{display:none}
+}

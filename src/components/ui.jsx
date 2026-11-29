@@ -1,0 +1,2 @@
+const tone = { Pago: 'bg-em-500/20 text-em-400', Entregue: 'bg-em-500/20 text-em-400', Activo: 'bg-em-500/20 text-em-400', 'Em Rota': 'bg-em-500/20 text-em-400', 'Parcialmente Pago': 'bg-amber-400/20 text-amber-300', Pausa: 'bg-blue-400/20 text-blue-300', 'Por Pagar': 'bg-red-500/20 text-red-300', Cancelado: 'bg-red-500/20 text-red-300' };
+export const Badge = ({ children }) => <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${tone[children] || 'bg-slate-500/20 text-slate-300'}`}>{children}</span>;
