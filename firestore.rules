@@ -63,6 +63,12 @@ service cloud.firestore {
       allow read, create: if isRole(['ADMIN','GERENTE','FINANCEIRO']);
       allow update, delete: if false;
     }
+    match /routes/{id} {
+      allow read: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && resource.data.rep == me().name);
+      allow create: if isRole(['ADMIN','GERENTE']);
+      allow update: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && resource.data.rep == me().name);
+      allow delete: if false;
+    }
     match /{other=**} { allow read, write: if false; }
   }
 }

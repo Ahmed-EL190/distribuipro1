@@ -3,8 +3,8 @@ import { customers, products, reps, orders } from '../data/demo';
 const types = ['Supermercado','Minimercado','Mercearia','Restaurante','Bar','Hotel','Distribuidor','Outro'];
 const money = v => kz(v);
 export const configs = {
-  clientes: { title: 'Clientes', sub: 'Lista de clientes e pontos de venda', col: 'customers', demo: customers, single: 'Cliente', searchKeys: ['name','zone','phone'],
-    fields: [['name','Nome do cliente'],['type','Tipo','select',types],['zone','Bairro / Zona'],['phone','Telefone'],['rep','Vendedor'],['creditLimit','Limite de crédito (Kz)','number'],['balance','Saldo em dívida (Kz)','number']],
+  clientes: { title: 'Clientes', sub: 'Lista de clientes e pontos de venda', col: 'customers', demo: customers, single: 'Cliente', searchKeys: ['name','zone','phone'], detailBase: '/clientes',
+    fields: [['name','Nome do cliente'],['type','Tipo','select',types],['zone','Bairro / Zona'],['phone','Telefone'],['rep','Vendedor'],['creditLimit','Limite de crédito (Kz)','number'],['balance','Saldo em dívida (Kz)','number'],['address','Morada'],['lat','Latitude (GPS)','number'],['lng','Longitude (GPS)','number']],
     cols: [['name','Cliente'],['type','Tipo'],['zone','Zona'],['phone','Telefone'],['balance','Dívida',money],['active','Estado',v => v === false ? 'Inactivo' : 'Activo','badge']] },
   produtos: { title: 'Produtos', sub: 'Catálogo de produtos e stock', col: 'products', demo: products, single: 'Produto', searchKeys: ['name','code','category'], cardView: true, card: p => [p.name, kz(p.price), (p.stock ?? 0) + ' un.', +p.stock <= +p.minStock],
     fields: [['image','Foto do produto','image'],['name','Nome do produto'],['code','Código'],['category','Categoria','select',['Bebidas','Água','Refrigerantes','Sumos','Lácteos','Alimentação','Molhos','Higiene','Outros']],['cost','Custo de compra (Kz)','number'],['price','Preço de venda (Kz)','number'],['stock','Stock actual','number'],['minStock','Stock mínimo','number']],

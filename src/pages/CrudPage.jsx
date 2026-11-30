@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Plus, Pencil, X, Package, LayoutGrid, List, ImagePlus } from 'lucide-react';
 import { useCollection } from '../lib/useCollection';
 import { Badge } from '../components/ui';
@@ -58,7 +59,7 @@ export default function CrudPage({ cfg }) {
         {!rows.length && <p className="col-span-full p-8 text-center text-slate-400">Nenhum resultado. Crie o primeiro registo com o botão acima.</p>}</div>
       : <div className="card overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-400"><tr>{hasImg && <th className="p-3 font-medium">Foto</th>}{cfg.cols.map(c => <th key={c[0]} className="p-3 font-medium">{c[1]}</th>)}<th className="p-3 text-right">Acções</th></tr></thead>
         <tbody>{rows.map(r => <tr key={r.id} className="border-t border-white/5 hover:bg-white/[.02]">{hasImg && <td className="p-3">{r.image ? <img src={r.image} alt="" className="w-10 h-10 rounded bg-white object-contain" /> : <Package size={20} className="text-slate-500" />}</td>}{cfg.cols.map(c => <td key={c[0]} className="p-3 whitespace-nowrap">{cell(r, c)}</td>)}
-          <td className="p-3 text-right"><button aria-label="Editar" onClick={() => openEdit(r)} className="text-slate-400 hover:text-em-400"><Pencil size={16} /></button></td></tr>)}
+          <td className="p-3 text-right space-x-3">{cfg.detailBase && <Link to={cfg.detailBase + '/' + r.id} className="text-em-400 text-xs underline">Ver</Link>}<button aria-label="Editar" onClick={() => openEdit(r)} className="text-slate-400 hover:text-em-400"><Pencil size={16} /></button></td></tr>)}
           {!rows.length && <tr><td colSpan={9} className="p-8 text-center text-slate-400">Nenhum resultado. Crie o primeiro registo com o botão acima.</td></tr>}</tbody></table></div>}
 
       {edit && <div className="fixed inset-0 z-50 bg-black/60 grid place-items-center p-4" onClick={() => setEdit(null)}>
@@ -71,7 +72,7 @@ export default function CrudPage({ cfg }) {
                   {img && <button type="button" className="block text-xs text-red-300 underline" onClick={() => setImg('')}>Remover foto</button>}</div></div></div>
           ) : <label key={k} className="block text-sm text-slate-300">{label}
             {t === 'select' ? <select name={k} defaultValue={edit[k] || opts[0]} className="inp mt-1">{opts.map(o => <option key={o}>{o}</option>)}</select>
-              : <input name={k} type={t || 'text'} required={k === 'name' || k === 'customer'} defaultValue={edit[k] ?? ''} className="inp mt-1" />}</label>)}
+              : <input name={k} type={t || 'text'} step={t === 'number' ? 'any' : undefined} required={k === 'name' || k === 'customer'} defaultValue={edit[k] ?? ''} className="inp mt-1" />}</label>)}
           {err && <p className="text-sm text-red-400">{err}</p>}
           <button className="btn w-full justify-center">Guardar {cfg.single.toLowerCase()}</button></form></div>}
     </div>

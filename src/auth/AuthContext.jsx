@@ -7,8 +7,8 @@ export const useAuth = () => useContext(Ctx);
 // UI guard per role; real enforcement lives in firestore.rules
 export const ACCESS = {
   ADMIN: ['*'],
-  GERENTE: ['painel','pedidos','clientes','produtos','stock','visitas','cobrancas','entregas','caixa','relatorios','vendedores'],
-  VENDEDOR: ['painel','pedidos','clientes','produtos','stock','visitas','cobrancas'],
+  GERENTE: ['painel','pedidos','clientes','produtos','stock','visitas','rotas','cobrancas','entregas','caixa','relatorios','vendedores'],
+  VENDEDOR: ['painel','pedidos','clientes','produtos','stock','visitas','rotas','cobrancas'],
   ARMAZEM: ['painel','produtos','stock','entregas','pedidos'],
   FINANCEIRO: ['painel','pedidos','clientes','cobrancas','caixa','relatorios'],
 };

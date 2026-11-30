@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Link } from 'react-router-dom';
-import { LayoutDashboard, ShoppingCart, Users, Package, UserRound, LogOut, Menu, X, Search, Bell, Truck, Boxes, MapPin, Wallet, Landmark, BarChart3, ShieldCheck, Settings as Cog } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, Users, Package, UserRound, LogOut, Menu, X, Search, Bell, Truck, Boxes, MapPin, Wallet, Landmark, BarChart3, ShieldCheck, Settings as Cog, Route as RouteIcon } from 'lucide-react';
 import { useAuth, can } from '../auth/AuthContext';
 import { useNotifications } from '../lib/useNotifications';
-const nav = [['/', 'Painel Geral', LayoutDashboard, 'painel'], ['/pedidos', 'Pedidos', ShoppingCart, 'pedidos'], ['/clientes', 'Clientes', Users, 'clientes'], ['/produtos', 'Produtos', Package, 'produtos'], ['/visitas', 'Visitas', MapPin, 'visitas'], ['/stock', 'Stock', Boxes, 'stock'], ['/cobrancas', 'Cobranças', Wallet, 'cobrancas'], ['/entregas', 'Entregas', Truck, 'entregas'], ['/caixa', 'Caixa', Landmark, 'caixa'], ['/relatorios', 'Relatórios', BarChart3, 'relatorios'], ['/utilizadores', 'Utilizadores', ShieldCheck, 'utilizadores'], ['/definicoes', 'Definições', Cog, 'definicoes'], ['/vendedores', 'Vendedores', UserRound, 'vendedores']];
+const nav = [['/', 'Painel Geral', LayoutDashboard, 'painel'], ['/pedidos', 'Pedidos', ShoppingCart, 'pedidos'], ['/clientes', 'Clientes', Users, 'clientes'], ['/produtos', 'Produtos', Package, 'produtos'], ['/visitas', 'Visitas', MapPin, 'visitas'], ['/rotas', 'Rotas', RouteIcon, 'rotas'], ['/stock', 'Stock', Boxes, 'stock'], ['/cobrancas', 'Cobranças', Wallet, 'cobrancas'], ['/entregas', 'Entregas', Truck, 'entregas'], ['/caixa', 'Caixa', Landmark, 'caixa'], ['/relatorios', 'Relatórios', BarChart3, 'relatorios'], ['/utilizadores', 'Utilizadores', ShieldCheck, 'utilizadores'], ['/definicoes', 'Definições', Cog, 'definicoes'], ['/vendedores', 'Vendedores', UserRound, 'vendedores']];
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
