@@ -3,11 +3,14 @@ import { NavLink, Link } from 'react-router-dom';
 import { LayoutDashboard, ShoppingCart, Users, Package, UserRound, LogOut, Menu, X, Search, Bell, Truck, Boxes, MapPin, Wallet, Landmark, BarChart3, ShieldCheck, Settings as Cog, Route as RouteIcon } from 'lucide-react';
 import { useAuth, can } from '../auth/AuthContext';
 import { useNotifications } from '../lib/useNotifications';
+import GlobalSearch from './GlobalSearch';
 const nav = [['/', 'Painel Geral', LayoutDashboard, 'painel'], ['/pedidos', 'Pedidos', ShoppingCart, 'pedidos'], ['/clientes', 'Clientes', Users, 'clientes'], ['/produtos', 'Produtos', Package, 'produtos'], ['/visitas', 'Visitas', MapPin, 'visitas'], ['/rotas', 'Rotas', RouteIcon, 'rotas'], ['/stock', 'Stock', Boxes, 'stock'], ['/cobrancas', 'Cobranças', Wallet, 'cobrancas'], ['/entregas', 'Entregas', Truck, 'entregas'], ['/caixa', 'Caixa', Landmark, 'caixa'], ['/relatorios', 'Relatórios', BarChart3, 'relatorios'], ['/utilizadores', 'Utilizadores', ShieldCheck, 'utilizadores'], ['/definicoes', 'Definições', Cog, 'definicoes'], ['/vendedores', 'Vendedores', UserRound, 'vendedores']];
 export default function Layout({ children }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const { unread } = useNotifications();
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => { const on = () => setOnline(true), off = () => setOnline(false); addEventListener('online', on); addEventListener('offline', off); return () => { removeEventListener('online', on); removeEventListener('offline', off); }; }, []);
   // Mobile: tables become stacked cards, so each cell needs its column title (data-label).
   useEffect(() => {
     let raf = 0;
@@ -38,10 +41,11 @@ export default function Layout({ children }) {
       <div className="flex-1 min-w-0">
         <header className="flex items-center gap-3 px-4 lg:px-8 h-16 border-b border-white/5 no-print">
           <button className="lg:hidden" aria-label="Menu" onClick={() => setOpen(o => !o)}>{open ? <X /> : <Menu />}</button>
-          <div className="relative flex-1 max-w-xl"><Search size={16} className="absolute left-3 top-3 text-slate-500" /><input className="inp pl-9" placeholder="Pesquisar clientes, produtos…" /></div>
+          <GlobalSearch />
           <Link to="/notificacoes" aria-label="Notificações" className="relative text-slate-400"><Bell size={20} />{unread > 0 && <span className="absolute -top-1.5 -right-1.5 bg-red-500 text-white text-[10px] rounded-full min-w-4 h-4 px-1 grid place-items-center">{unread}</span>}</Link>
           <div className="text-sm text-right hidden sm:block"><div className="text-white">{user.name}</div><div className="text-xs text-slate-400">{user.role}</div></div>
         </header>
+        {!online && <div className="no-print bg-amber-400/15 text-amber-200 text-sm px-4 py-2">Sem ligação à internet. Pedidos e visitas ficam guardados e são enviados quando a rede voltar. Cobranças e movimentos de stock precisam de internet.</div>}
         <main className="p-4 lg:p-8">{children}</main>
       </div>
     </div>
