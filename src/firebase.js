@@ -10,8 +10,8 @@ const cfg = {
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 };
-export const firebaseConfigured = Boolean(cfg.apiKey && cfg.projectId);
-export const app = firebaseConfigured ? (getApps()[0] || initializeApp(cfg)) : null;
+export const configured = Boolean(cfg.apiKey && cfg.projectId);
+export const app = configured ? (getApps()[0] || initializeApp(cfg)) : null;
 export const auth = app ? getAuth(app) : null;
 
 /** قاعدة البيانات مع تخزين محلي دائم (IndexedDB): فتح الموقع في المرات التالية شبه فوري (البيانات المخزّنة أولاً ثم التحديث من الخادم).
