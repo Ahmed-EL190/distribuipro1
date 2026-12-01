@@ -10,9 +10,11 @@ export default function FieldHome() {
   const { items: visits } = useCollection('visits', []);
   const { items: products } = useCollection('products', dP);
   const today = new Date().toISOString().slice(0, 10);
-  const myOrders = orders.filter(o => o.repUid === user.uid || o.rep === user.name);
+  const { items: pays } = useCollection('payments', []);
+  const isToday = d => !d || new Date(d).toDateString() === new Date().toDateString();
+  const myOrders = orders.filter(o => (o.repUid === user.uid || o.rep === user.name) && o.status !== 'Cancelado' && isToday(o.date));
   const sales = myOrders.reduce((s, o) => s + (+o.total || 0), 0);
-  const collected = myOrders.filter(o => o.payment === 'Pago').reduce((s, o) => s + (+o.total || 0), 0);
+  const collected = pays.filter(p => isToday(p.date)).reduce((s, p) => s + (+p.amount || 0), 0);
   const done = visits.filter(v => v.repUid === user.uid && v.status === 'Concluída' && (v.date || '').startsWith(today)).length;
   const units = products.reduce((s, p) => s + (+(p.repStock || {})[user.name] || 0), 0);
   const tiles = [['/visitas', 'Iniciar Visita', MapPin], ['/pedidos', 'Novo Pedido', ShoppingCart], ['/clientes', 'Ver Clientes', Users], ['/stock', 'Ver Stock', Boxes]];

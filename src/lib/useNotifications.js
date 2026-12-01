@@ -4,6 +4,7 @@ import { useCollection } from './useCollection';
 import { orders as dO, products as dP, reps as dR } from '../data/demo';
 import { paidOf } from '../pages/Collections';
 import { kz } from './format';
+import { useSettings } from './useSettings';
 
 // Alerts are computed from live data; only the read/unread state is stored (per user, in this browser).
 export function useNotifications() {
@@ -14,6 +15,8 @@ export function useNotifications() {
   const { items: regs } = useCollection('cashRegisters', []);
   const { items: reps } = useCollection('representatives', dR);
   const { items: visits } = useCollection('visits', []);
+  const { settings } = useSettings();
+  const terms = +settings.paymentTermsDays || 30;
   const key = 'dp-read:' + user.uid;
   const [read, setRead] = useState(() => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } });
   const persist = r => { setRead(r); try { localStorage.setItem(key, JSON.stringify(r)); } catch { /* storage unavailable */ } };
@@ -21,7 +24,7 @@ export function useNotifications() {
   const list = [
     ...products.filter(p => +p.stock <= 0).map(p => ({ id: 'out:' + p.id, type: 'Stock', text: `Sem stock: ${p.name}`, link: '/stock' })),
     ...products.filter(p => +p.stock > 0 && +p.stock <= +p.minStock).map(p => ({ id: 'low:' + p.id, type: 'Stock', text: `Stock baixo: ${p.name} (${p.stock} un., mínimo ${p.minStock})`, link: '/stock' })),
-    ...orders.filter(o => o.status !== 'Cancelado' && o.date && o.total - paidOf(o) > 0 && new Date(new Date(o.date).getTime() + 30 * 864e5) < now).map(o => ({ id: 'debt:' + o.id, type: 'Dívidas', text: `Dívida vencida: ${o.customer} — ${kz(o.total - paidOf(o))}`, link: '/cobrancas' })),
+    ...orders.filter(o => o.status !== 'Cancelado' && o.date && o.total - paidOf(o) > 0 && new Date(new Date(o.date).getTime() + terms * 864e5) < now).map(o => ({ id: 'debt:' + o.id, type: 'Dívidas', text: `Dívida vencida: ${o.customer} — ${kz(o.total - paidOf(o))}`, link: '/cobrancas' })),
     ...orders.filter(o => o.status === 'Novo').map(o => ({ id: 'new:' + o.id, type: 'Pedidos', text: `Novo pedido ${o.number} de ${o.customer}`, link: '/pedidos' })),
     ...dels.filter(d => ['Pendente', 'Em Preparação'].includes(d.status)).map(d => ({ id: 'del:' + d.id, type: 'Entregas', text: `Entrega pendente ${d.number} — ${d.customer}`, link: '/entregas' })),
     ...reps.filter(r => r.status === 'Em Rota' && !visits.some(v => v.rep === r.name && (v.date || '').startsWith(today))).map(r => ({ id: 'route:' + r.id + today, type: 'Rotas', text: `${r.name} ainda não iniciou visitas hoje`, link: '/visitas' })),

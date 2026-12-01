@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useCollection } from '../lib/useCollection';
 import { orders as dO, customers as dC } from '../data/demo';
 import { dt } from '../lib/format';
+import { nextNumber } from '../lib/counters';
 import { Badge } from '../components/ui';
 
 const STATUS = ['Pendente', 'Em Preparação', 'Pronto', 'Em Trânsito', 'Entregue', 'Entrega Parcial', 'Falhada', 'Cancelada'];
@@ -19,9 +20,9 @@ export default function Deliveries() {
   const eligible = orders.filter(o => !['Novo', 'Cancelado', 'Entregue'].includes(o.status) && o.deliveryMethod !== 'Levantamento' && !dels.some(d => d.orderId === o.id));
   const [status, setStatus] = useState(''), [got, setGot] = useState({});
 
-  const create = o => {
+  const create = async o => {
     const c = customers.find(x => x.name === o.customer);
-    add({ number: 'ENT-' + String(dels.length + 1).padStart(5, '0'), orderId: o.id, orderNumber: o.number, customer: o.customer, address: c ? `${c.zone}${c.address ? ', ' + c.address : ''}` : '', items: o.items || [], scheduledDate: o.deliveryDate || '', driver: '', vehicle: '', status: 'Pendente', notes: '', history: [{ status: 'Pendente', by: user.name, at: new Date().toISOString() }] });
+    add({ number: 'ENT-' + String(await nextNumber('deliveries')).padStart(5, '0'), orderId: o.id, orderNumber: o.number, customer: o.customer, address: c ? `${c.zone}${c.address ? ', ' + c.address : ''}` : '', items: o.items || [], scheduledDate: o.deliveryDate || '', driver: '', vehicle: '', status: 'Pendente', notes: '', history: [{ status: 'Pendente', by: user.name, at: new Date().toISOString() }] });
   };
   const open = d => { setSel(d.id); setStatus(d.status); setErr(''); setGot(Object.fromEntries((d.items || []).map((i, n) => [n, d.delivered?.[n] ?? i.qty]))); };
   const save = async e => {

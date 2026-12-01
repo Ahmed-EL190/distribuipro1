@@ -7,6 +7,8 @@ import { useCollection } from '../lib/useCollection';
 import { useSettings } from '../lib/useSettings';
 import { nextNumber, safeNumber } from '../lib/counters';
 import { printReceipt, whatsappUrl } from '../lib/receipt';
+import { logAudit } from '../lib/audit';
+import BarcodeScanner from '../components/BarcodeScanner';
 import { orders as dO, products as dP, customers as dC, reps as dR } from '../data/demo';
 import { kz, dt } from '../lib/format';
 import { Badge } from '../components/ui';
@@ -30,7 +32,7 @@ export default function Orders() {
   const { items: customers } = useCollection('customers', dC);
   const { items: reps } = useCollection('representatives', dR);
   const { add: addMove } = useCollection('stockMovements', []);
-  const [q, setQ] = useState(''), [sf, setSf] = useState(''), [form, setForm] = useState(null), [sel, setSel] = useState(null), [err, setErr] = useState('');
+  const [q, setQ] = useState(''), [sf, setSf] = useState(''), [form, setForm] = useState(null), [sel, setSel] = useState(null), [err, setErr] = useState(''), [scanOrd, setScanOrd] = useState(false);
   const isRep = user.role === 'VENDEDOR';
   const canDiscount = ['ADMIN', 'GERENTE'].includes(user.role);
   const rows = orders.filter(o => (!sf || o.status === sf) && `${o.number} ${o.customer} ${o.rep}`.toLowerCase().includes(q.toLowerCase()));
@@ -67,6 +69,7 @@ export default function Orders() {
         if (deduct || restore) for (const { p, r, rec } of plan(id => products.find(x => x.id === id))) { await updProduct(p.id, r.patch); await addMove(rec); }
         await update(o.id, { ...patch, history: [...(o.history || []), entry] });
       }
+      logAudit(user, 'Estado do pedido', 'orders', o.id, `${o.number}: ${o.status} → ${status}`);
     } catch (x) { setErr(x.message); }
   };
 
@@ -90,6 +93,17 @@ export default function Orders() {
   };
   const setItem = (idx, k, v) => setForm(f => ({ ...f, items: f.items.map((it, n) => n !== idx ? it : k === 'productId' ? { ...it, productId: v, name: products.find(p => p.id === v)?.name, price: products.find(p => p.id === v)?.price || 0 } : { ...it, [k]: v }) }));
   const tot = form ? calc(form.items, form.discountPct) : null;
+  const onScan = code => {
+    setScanOrd(false);
+    const p = products.find(x => String(x.barcode || '') === String(code));
+    if (!p) return setErr('Nenhum produto com o código ' + code + '.');
+    setForm(f => {
+      const i = f.items.findIndex(it => it.productId === p.id);
+      if (i >= 0) return { ...f, items: f.items.map((it, n) => n === i ? { ...it, qty: +it.qty + 1 } : it) };
+      const line = { productId: p.id, name: p.name, qty: 1, price: p.price || 0 }, empty = f.items.findIndex(it => !it.productId);
+      return empty >= 0 ? { ...f, items: f.items.map((it, n) => n === empty ? line : it) } : { ...f, items: [...f.items, line] };
+    });
+  };
 
   return (
     <div className="space-y-4">
@@ -115,7 +129,7 @@ export default function Orders() {
               <input className="inp col-span-3" type="number" min="0" value={it.price} readOnly={!canDiscount} onChange={e => setItem(n, 'price', e.target.value)} aria-label="Preço" />
               <button type="button" aria-label="Remover" className="col-span-1 text-slate-400" onClick={() => setForm({ ...form, items: form.items.filter((_, i) => i !== n) })}><Trash2 size={16} /></button>
               {p && +it.qty > avail(p) && <p className="col-span-12 text-xs text-amber-300">Atenção: só existem {avail(p)} un. disponíveis nesta origem.</p>}</div>); })}
-            <button type="button" className="btn2" onClick={() => setForm({ ...form, items: [...form.items, { productId: '', qty: 1, price: 0 }] })}><Plus size={14} />Adicionar produto</button></div>
+            <button type="button" className="btn2" onClick={() => setForm({ ...form, items: [...form.items, { productId: '', qty: 1, price: 0 }] })}><Plus size={14} />Adicionar produto</button> <button type="button" className="btn2" onClick={() => setScanOrd(true)}>Ler código</button></div>
           <div className="grid sm:grid-cols-3 gap-3">
             <label className="text-sm">Desconto (%)<input className="inp mt-1" type="number" min="0" max="100" disabled={!canDiscount} value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} /></label>
             <label className="text-sm">Método de pagamento<select className="inp mt-1" value={form.paymentMethod} onChange={e => setForm({ ...form, paymentMethod: e.target.value })}>{settings.paymentMethods.map(m => <option key={m}>{m}</option>)}</select></label>
@@ -125,7 +139,7 @@ export default function Orders() {
             <label className="text-sm">Notas<input className="inp mt-1" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></label></div>
           <div className="text-sm text-right space-y-0.5"><div className="text-slate-400">Subtotal: {kz(tot.subtotal)}</div><div className="text-slate-400">Desconto: −{kz(tot.discount)}</div><div className="text-lg font-bold text-white">Total: {kz(tot.total)}</div></div>
           {err && <p className="text-sm text-red-400">{err}</p>}
-          <button className="btn w-full justify-center">Criar pedido</button></form></div>}
+          <button className="btn w-full justify-center">Criar pedido</button></form>{scanOrd && <BarcodeScanner onCode={onScan} onClose={() => setScanOrd(false)} />}</div>}
 
       {cur && <div className="fixed inset-0 z-50 bg-black/60 flex justify-end" onClick={() => setSel(null)}>
         <div onClick={e => e.stopPropagation()} className="card w-full max-w-md h-full overflow-y-auto p-6 space-y-4 rounded-none">

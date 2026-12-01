@@ -5,6 +5,7 @@ import { useCollection } from '../lib/useCollection';
 import { customers as dC, orders as dO, products as dP } from '../data/demo';
 import { kz, dt } from '../lib/format';
 import { Badge } from '../components/ui';
+import { paidOf } from './Collections';
 
 export const OUTCOMES = ['Pedido Realizado', 'Sem Pedido', 'Cliente Fechado', 'Cliente Ausente', 'Reagendar', 'Outro'];
 const hm = d => d ? new Date(d).toLocaleTimeString('pt-AO', { hour: '2-digit', minute: '2-digit' }) : '—';
@@ -28,6 +29,7 @@ export default function Visits() {
   const withOrder = todays.filter(v => v.outcome === 'Pedido Realizado').length;
   const cust = customers.find(c => c.id === cid);
   const history = cust ? orders.filter(o => o.customer === cust.name).slice(0, 3) : [];
+  const owed = cust ? orders.filter(o => o.customer === cust.name && o.status !== 'Cancelado').reduce((s, o) => s + (+o.total || 0) - paidOf(o), 0) : 0;
   const myStock = products.filter(p => +(p.repStock || {})[user.name] > 0);
 
   const begin = async () => {
@@ -71,7 +73,7 @@ export default function Visits() {
           <div className="flex justify-between"><h2 className="font-bold text-white">Iniciar visita</h2><button aria-label="Fechar" onClick={() => setStart(false)}><X size={18} /></button></div>
           <select className="inp py-3" value={cid} onChange={e => setCid(e.target.value)}><option value="">Seleccionar cliente…</option>{customers.map(c => <option key={c.id} value={c.id}>{c.name} — {c.zone}</option>)}</select>
           {cust && <div className="text-sm space-y-2 bg-navy-800 rounded-lg p-3">
-            <div className="flex justify-between"><span className="text-slate-400">Dívida pendente</span><b className={+cust.balance > 0 ? 'text-amber-300' : ''}>{kz(cust.balance)}</b></div>
+            <div className="flex justify-between"><span className="text-slate-400">Dívida pendente</span><b className={owed > 0 ? 'text-amber-300' : ''}>{kz(owed)}</b></div>
             <div className="flex justify-between"><span className="text-slate-400">Limite de crédito</span><span>{kz(cust.creditLimit)}</span></div>
             <div className="text-slate-400">Últimas compras:</div>{history.map(o => <div key={o.id} className="flex justify-between"><span>{o.number}</span><span>{kz(o.total)}</span></div>)}{!history.length && <div>Sem compras registadas.</div>}
             {myStock.length > 0 && <><div className="text-slate-400 pt-1">O seu stock:</div>{myStock.map(p => <div key={p.id} className="flex justify-between"><span>{p.name}</span><span>{p.repStock[user.name]} un.</span></div>)}</>}</div>}

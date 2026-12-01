@@ -1,10 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
     function signed() { return request.auth != null; }
-    function role() { return me().role; }
-    function isRole(rs) { return signed() && role() in rs; }
+    function me() { return get(/databases/$(db)/documents/users/$(request.auth.uid)).data; }
+    function isRole(rs) { return signed() && me().role in rs; }
+    function ownRep(d) { return d.rep == me().name; }
+
     match /users/{id} {
       allow read: if signed() && (request.auth.uid == id || isRole(['ADMIN']));
       allow create, delete: if isRole(['ADMIN']);
@@ -14,19 +15,35 @@ service cloud.firestore {
       allow read: if signed();
       allow write: if isRole(['ADMIN']);
     }
+    match /counters/{id} {
+      allow read, create: if signed();
+      allow update: if signed() && request.resource.data.value == resource.data.value + 1;
+    }
     match /customers/{id} {
-      allow read: if isRole(['ADMIN','GERENTE','FINANCEIRO']) || (isRole(['VENDEDOR']) && resource.data.repUid == request.auth.uid);
-      allow create, update: if isRole(['ADMIN','GERENTE','VENDEDOR']);
+      allow read: if isRole(['ADMIN','GERENTE','FINANCEIRO']) || (isRole(['VENDEDOR']) && ownRep(resource.data));
+      allow create: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && ownRep(request.resource.data));
+      allow update: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && ownRep(resource.data) && ownRep(request.resource.data));
       allow delete: if isRole(['ADMIN']);
     }
     match /products/{id} {
       allow read: if signed();
       allow write: if isRole(['ADMIN','GERENTE','ARMAZEM']);
     }
+    match /auditLog/{id} {
+      allow read: if isRole(['ADMIN']);
+      allow create: if signed() && request.resource.data.uid == request.auth.uid;
+      allow update, delete: if false;
+    }
+    match /productImages/{id} {
+      allow read: if signed();
+      allow write: if isRole(['ADMIN','GERENTE','ARMAZEM']);
+    }
     match /orders/{id} {
-      allow read: if isRole(['ADMIN','GERENTE','FINANCEIRO','ARMAZEM']) || (isRole(['VENDEDOR']) && resource.data.repUid == request.auth.uid);
-      allow create: if isRole(['ADMIN','GERENTE','VENDEDOR']);
-      allow update: if isRole(['ADMIN','GERENTE','ARMAZEM','VENDEDOR','FINANCEIRO']);
+      allow read: if isRole(['ADMIN','GERENTE','FINANCEIRO','ARMAZEM']) || (isRole(['VENDEDOR']) && ownRep(resource.data));
+      allow create: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && ownRep(request.resource.data));
+      allow update: if isRole(['ADMIN','GERENTE','ARMAZEM'])
+        || (isRole(['FINANCEIRO']) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid','payment']))
+        || (isRole(['VENDEDOR']) && ownRep(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paid','payment']));
       allow delete: if false;
     }
     match /representatives/{id} {
@@ -64,9 +81,9 @@ service cloud.firestore {
       allow update, delete: if false;
     }
     match /routes/{id} {
-      allow read: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && resource.data.rep == me().name);
+      allow read: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && ownRep(resource.data));
       allow create: if isRole(['ADMIN','GERENTE']);
-      allow update: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && resource.data.rep == me().name);
+      allow update: if isRole(['ADMIN','GERENTE']) || (isRole(['VENDEDOR']) && ownRep(resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stops']));
       allow delete: if false;
     }
     match /{other=**} { allow read, write: if false; }

@@ -6,6 +6,8 @@ import { useAuth } from '../auth/AuthContext';
 import { useCollection } from '../lib/useCollection';
 import { products as dP, reps as dR } from '../data/demo';
 import { kz, dt } from '../lib/format';
+import { useSettings } from '../lib/useSettings';
+import { nextNumber } from '../lib/counters';
 
 const TYPES = ['Entrada', 'Saída', 'Transferência', 'Ajuste', 'Devolução', 'Produto Danificado', 'Produto Expirado'];
 const MAIN = 'Armazém Principal';
@@ -23,12 +25,20 @@ export function applyMovement(p, type, qty, rep, allowNegative) {
     if ((+repStock[rep] || 0) < qty) throw new Error(`${rep} só tem ${+repStock[rep] || 0} un. deste produto.`);
     repStock[rep] -= qty; next = stock + qty; from = 'Vendedor: ' + rep; to = MAIN;
   }
+  else if (type === 'Venda Vendedor') {
+    if (!rep) throw new Error('Pedido sem vendedor.');
+    const have = +repStock[rep] || 0;
+    if (have < qty && !allowNegative) throw new Error(`${rep} só tem ${have} un. de ${p.name}.`);
+    repStock[rep] = have - qty; from = 'Vendedor: ' + rep; to = 'Cliente';
+  }
+  else if (type === 'Cancelamento Vendedor') { repStock[rep] = (+repStock[rep] || 0) + qty; from = 'Cliente'; to = 'Vendedor: ' + rep; }
   if (next < 0 && !allowNegative) throw new Error(`Stock insuficiente: existem ${stock} un. em ${MAIN}.`);
   return { patch: { stock: next, repStock }, from, to, delta: next - stock };
 }
 
 export default function Stock() {
   const { user } = useAuth();
+  const { settings } = useSettings();
   const { items: products, update } = useCollection('products', dP);
   const { items: reps } = useCollection('representatives', dR);
   const { items: moves, add: addMove } = useCollection('stockMovements', []);
@@ -43,10 +53,10 @@ export default function Stock() {
     const f = Object.fromEntries(new FormData(e.target));
     const qty = +f.qty;
     if (!(qty >= 0) || (qty === 0 && f.type !== 'Ajuste')) return setErr('Indique uma quantidade válida.');
-    const num = 'MOV-' + String(moves.length + 1).padStart(5, '0');
+    const num = 'MOV-' + String(await nextNumber('movements')).padStart(5, '0');
     try {
       const build = (p) => {
-        const r = applyMovement(p, f.type, qty, f.rep, allowNeg && user.role === 'ADMIN');
+        const r = applyMovement(p, f.type, qty, f.rep, (allowNeg && user.role === 'ADMIN') || settings.allowNegativeStock);
         return { r, rec: { number: num, date: new Date().toISOString(), productId: p.id, product: p.name, quantity: r.delta === 0 && f.type === 'Ajuste' ? 0 : Math.abs(f.type === 'Transferência' || f.type === 'Devolução' ? qty : r.delta), type: f.type, origin: r.from, destination: r.to, user: user.name, reason: f.reason, notes: f.notes } };
       };
       if (db) {

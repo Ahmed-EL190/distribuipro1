@@ -1,25 +1,12 @@
-import { initializeApp, getApps } from 'firebase/app';
+import { initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
-
-const cfg = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: import.meta.env.VITE_FIREBASE_APP_ID,
-};
-export const configured = Boolean(cfg.apiKey && cfg.projectId);
-export const app = configured ? (getApps()[0] || initializeApp(cfg)) : null;
-export const auth = app ? getAuth(app) : null;
-
-/** قاعدة البيانات مع تخزين محلي دائم (IndexedDB): فتح الموقع في المرات التالية شبه فوري (البيانات المخزّنة أولاً ثم التحديث من الخادم).
- *  و«الكشف التلقائي للـ long-polling» يُسرّع الاتصال على الشبكات الضعيفة أو التي تحجب WebSocket. */
-function makeDb() {
-  if (!app) return null;
-  try { return initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }), experimentalAutoDetectLongPolling: true }); }
-  catch { return getFirestore(app); }
-}
-export const db = makeDb();
-export const firebaseOptions = cfg;
+const e = import.meta.env;
+export const configured = !!e.VITE_FIREBASE_API_KEY;
+let app = null;
+if (configured) app = initializeApp({apiKey:e.VITE_FIREBASE_API_KEY,authDomain:e.VITE_FIREBASE_AUTH_DOMAIN,projectId:e.VITE_FIREBASE_PROJECT_ID,storageBucket:e.VITE_FIREBASE_STORAGE_BUCKET,messagingSenderId:e.VITE_FIREBASE_MESSAGING_SENDER_ID,appId:e.VITE_FIREBASE_APP_ID});
+export const auth = app && getAuth(app);
+// Local cache: pages open instantly and Firestore only downloads what changed (far fewer billed reads).
+let _db = null;
+if (app) { try { _db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }); } catch { _db = getFirestore(app); } }
+export const db = _db;

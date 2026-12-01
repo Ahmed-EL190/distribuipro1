@@ -9,6 +9,7 @@ import { kz, dt } from '../lib/format';
 import { Badge } from '../components/ui';
 import { useSettings } from '../lib/useSettings';
 import { nextNumber } from '../lib/counters';
+import { logAudit } from '../lib/audit';
 
 const METHODS = ['Dinheiro', 'Transferência Bancária', 'Multicaixa', 'POS', 'Outro'];
 export const paidOf = o => +(o.paid ?? (o.payment === 'Pago' ? o.total : 0)) || 0;
@@ -49,6 +50,7 @@ export default function Collections() {
       await updOrder(order.id, apply(order)); await addPay(payment);
       if (original) await updPay(original.id, { status: 'Estornado', reversedBy: user.name });
     }
+    logAudit(user, payment.type === 'Estorno' ? 'Estorno' : 'Pagamento', 'payments', '', `${payment.number} ${kz(payment.amount)} — ${payment.orderNumber}`);
   };
   const submit = async e => {
     e.preventDefault(); setErr('');

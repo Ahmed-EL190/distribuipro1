@@ -5,6 +5,7 @@ import { useCollection } from '../lib/useCollection';
 import { orders as dO, products as dP, customers as dC, reps as dR } from '../data/demo';
 import { kz, dt } from '../lib/format';
 import { paidOf } from './Collections';
+import { useSettings } from '../lib/useSettings';
 
 const day = d => (d || '').slice(0, 10);
 const group = (arr, key, make, add) => { const m = new Map(); arr.forEach(x => { const k = key(x) || '—'; m.set(k, add(m.get(k) || make(), x)); }); return [...m.entries()]; };
@@ -20,6 +21,8 @@ export default function Reports() {
   const { items: regs } = useCollection('cashRegisters', []);
   const { items: customers } = useCollection('customers', dC);
   const { items: reps } = useCollection('representatives', dR);
+  const { settings } = useSettings();
+  const terms = +settings.paymentTermsDays || 30, comm = +settings.commissionPct || 0;
   const [key, setKey] = useState('vendas');
   const [f, setF] = useState({ from: '', to: '', rep: '', customer: '' });
   const inR = d => (!f.from || !d || day(d) >= f.from) && (!f.to || !d || day(d) <= f.to);
@@ -28,17 +31,17 @@ export default function Reports() {
   const R = useMemo(() => {
     const now = new Date();
     const ord = orders.filter(o => o.status !== 'Cancelado' && inR(o.date) && okRep(o) && okCus(o));
-    const pay = pays.filter(p => p.status !== 'Estornado' && inR(p.date) && okRep(p) && okCus(p));
+    const pay = pays.filter(p => inR(p.date) && okRep(p) && okCus(p));
     const vis = visits.filter(v => v.status === 'Concluída' && inR(v.date) && okRep(v) && okCus(v));
     const pById = Object.fromEntries(products.map(p => [p.id, p]));
     const lines = ord.flatMap(o => (o.items || []).map(i => ({ ...i, rev: i.qty * i.price, cost: i.qty * (+pById[i.productId]?.cost || 0), cat: pById[i.productId]?.category })));
     const sumT = a => a.reduce((s, o) => s + (+o.total || 0), 0);
     const open = ord.filter(o => o.total - paidOf(o) > 0);
-    const due = o => o.date && new Date(new Date(o.date).getTime() + 30 * 864e5) < now;
+    const due = o => o.date && new Date(new Date(o.date).getTime() + terms * 864e5) < now;
     const dim = (arr, k, label) => { const g = group(arr, k, () => ({ n: 0, t: 0 }), (a, o) => ({ n: a.n + 1, t: a.t + (+o.total || 0) })); return { cols: [[label], ['Pedidos'], ['Total', 'kz']], rows: g.map(([k, v]) => [k, v.n, v.t]), chart: 2 }; };
     const L = (cols, rows, kpis, chart) => ({ cols, rows, kpis, chart });
     const kpiO = [['Total vendido', kz(sumT(ord))], ['Pedidos', ord.length], ['Ticket médio', kz(ord.length ? sumT(ord) / ord.length : 0)]];
-    const debtRows = a => a.map(o => [o.number, o.customer, o.rep, o.total, paidOf(o), o.total - paidOf(o), o.date ? dt(new Date(new Date(o.date).getTime() + 30 * 864e5)) : '—']);
+    const debtRows = a => a.map(o => [o.number, o.customer, o.rep, o.total, paidOf(o), o.total - paidOf(o), o.date ? dt(new Date(new Date(o.date).getTime() + terms * 864e5)) : '—']);
     const debtCols = [['Pedido'], ['Cliente'], ['Vendedor'], ['Original', 'kz'], ['Pago', 'kz'], ['Saldo', 'kz'], ['Vencimento']];
     const prodAgg = (k) => group(lines, k, () => ({ q: 0, r: 0, c: 0 }), (a, i) => ({ q: a.q + +i.qty, r: a.r + i.rev, c: a.c + i.cost }));
     const stockV = products.map(p => { const w = Object.values(p.repStock || {}).reduce((a, b) => a + (+b || 0), 0); return [p.name, p.category, +p.stock || 0, w, ((+p.stock || 0) + w) * (+p.cost || 0)]; });
@@ -59,9 +62,10 @@ export default function Reports() {
       perf: { t: 'Desempenho dos vendedores', ...L([['Vendedor'], ['Vendas', 'kz'], ['Pedidos'], ['Visitas'], ['Cobrado', 'kz']], reps.map(r => [r.name, sumT(ord.filter(o => o.rep === r.name)), ord.filter(o => o.rep === r.name).length, vis.filter(v => v.rep === r.name).length, pay.filter(p => p.rep === r.name).reduce((s, p) => s + p.amount, 0)]), [['Vendedores', reps.length]], 1) },
       ent: { t: 'Entregas', ...L([['Nº'], ['Pedido'], ['Cliente'], ['Data'], ['Motorista'], ['Estado']], dels.filter(d => inR(d.scheduledDate) && okCus(d)).map(d => [d.number, d.orderNumber, d.customer, d.scheduledDate || '—', d.driver || '—', d.status]), [['Entregas', dels.length], ['Entregues', dels.filter(d => d.status === 'Entregue').length]]) },
       caixa: { t: 'Caixa', ...L([['Data'], ['Inicial', 'kz'], ['Esperado', 'kz'], ['Contado', 'kz'], ['Diferença', 'kz'], ['Responsável'], ['Estado']], regs.filter(r => inR(r.date)).map(r => [dt(r.date), r.openingBalance, r.expected ?? 0, r.actual ?? 0, r.difference ?? 0, r.user, r.status]), [['Caixas', regs.length]]) },
+      comissoes: { t: 'Comissões dos vendedores', ...L([['Vendedor'], ['Vendas', 'kz'], ['Cobrado', 'kz'], ['Comissão %'], ['Comissão', 'kz']], reps.map(r => { const sv = sumT(ord.filter(o => o.rep === r.name)); return [r.name, sv, pay.filter(p => p.rep === r.name).reduce((s, p) => s + p.amount, 0), comm, Math.round(sv * comm / 100)]; }), [['Taxa de comissão', comm + '%'], ['Total a pagar', kz(reps.reduce((s, r) => s + Math.round(sumT(ord.filter(o => o.rep === r.name)) * comm / 100), 0))]], 4) },
       margem: { t: 'Margem de lucro', ...L([['Produto'], ['Receita', 'kz'], ['Custo', 'kz'], ['Margem', 'kz'], ['Margem %']], prodAgg(i => i.name).map(([k, v]) => [k, v.r, v.c, v.r - v.c, pct(v.r - v.c, v.r)]), [['Margem total', kz(lines.reduce((s, i) => s + i.rev - i.cost, 0))]], 3) },
     };
-  }, [orders, pays, products, moves, visits, dels, regs, reps, f]);
+  }, [orders, pays, products, moves, visits, dels, regs, reps, f, terms, comm]);
 
   const r = R[key];
   const show = (v, c) => c[1] === 'kz' ? kz(v) : v;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../auth/AuthContext';
 import { useCollection } from '../lib/useCollection';
 import { kz, dt } from '../lib/format';
+import { nextNumber } from '../lib/counters';
 import { Badge } from '../components/ui';
 
 const TYPES = { Recebimento: 1, Pagamento: -1, 'Depósito bancário': -1, Transferência: -1 };
@@ -17,7 +18,7 @@ export default function Cash() {
   const reg = regs.find(r => r.status === 'Aberta');
   const myTx = reg ? txs.filter(t => t.registerId === reg.id) : [];
   // Cash payments registered in Cobranças since opening (reversals are negative, so they net out).
-  const cashPays = reg ? pays.filter(p => p.method === 'Dinheiro' && p.date >= reg.openedAt && p.status !== 'Estornado').reduce((s, p) => s + (+p.amount || 0), 0) : 0;
+  const cashPays = reg ? pays.filter(p => p.method === 'Dinheiro' && p.date >= reg.openedAt).reduce((s, p) => s + (+p.amount || 0), 0) : 0;
   const inflow = myTx.filter(t => TYPES[t.type] > 0).reduce((s, t) => s + t.amount, 0) + cashPays;
   const outflow = myTx.filter(t => TYPES[t.type] < 0).reduce((s, t) => s + t.amount, 0);
   const expected = reg ? (+reg.openingBalance || 0) + inflow - outflow : 0;
@@ -28,7 +29,7 @@ export default function Cash() {
     const f = Object.fromEntries(new FormData(e.target)), amount = +f.amount;
     if (!(amount > 0)) return setErr('Indique um valor maior que zero.');
     if (TYPES[f.type] < 0 && amount > expected) return setErr('Saldo de caixa insuficiente: ' + kz(expected) + ' disponíveis.');
-    await addTx({ number: 'CX-' + String(txs.length + 1).padStart(5, '0'), registerId: reg.id, date: new Date().toISOString(), type: f.type, amount, method: 'Dinheiro', category: f.category, user: user.name, notes: f.notes });
+    await addTx({ number: 'CX-' + String(await nextNumber('cash')).padStart(5, '0'), registerId: reg.id, date: new Date().toISOString(), type: f.type, amount, method: 'Dinheiro', category: f.category, user: user.name, notes: f.notes });
     e.target.reset();
   };
   const close = async e => {
