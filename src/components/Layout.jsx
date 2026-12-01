@@ -32,7 +32,7 @@ export default function Layout({ children }) {
           <NavLink key={to} to={to} end={to === '/'} onClick={() => setOpen(false)} className={({ isActive }) => `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm ${isActive ? 'bg-em-600/90 text-white' : 'text-slate-300 hover:bg-white/5'}`}><Icon size={18} />{label}</NavLink>
         ))}
       </nav>
-      <div className="px-3 pb-2"><LangToggle /></div>
+      <div className="px-1 pb-3"><LangToggle full /></div>
       <button onClick={logout} className="flex items-center gap-3 px-3 py-2.5 text-sm text-slate-400 hover:text-white"><LogOut size={18} />Sair</button>
     </aside>
   );

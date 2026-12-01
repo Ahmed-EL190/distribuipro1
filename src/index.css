@@ -30,3 +30,10 @@ body{@apply bg-navy-950 text-slate-200 font-sans antialiased}
 /* Arabic (right-to-left) */
 html[dir=rtl] .text-left{text-align:right !important}
 html[dir=rtl] .text-right{text-align:left !important}
+
+/* Typography: Latin in Plus Jakarta Sans, Arabic in Cairo (the Arabic view puts Cairo first) */
+body{font-family:'Plus Jakarta Sans','Cairo',system-ui,sans-serif;letter-spacing:-.005em;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3{font-weight:700;letter-spacing:-.015em}
+table,.card{font-variant-numeric:tabular-nums}
+html[lang=ar] body{font-family:'Cairo','Plus Jakarta Sans',system-ui,sans-serif;letter-spacing:0;line-height:1.7}
+html[lang=ar] h1,html[lang=ar] h2,html[lang=ar] h3{letter-spacing:0;font-weight:700}
