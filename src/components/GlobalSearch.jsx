@@ -27,7 +27,7 @@ export default function GlobalSearch() {
   const [q, setQ] = useState('');
   const nav = useNavigate();
   return (
-    <div className="relative flex-1 max-w-xl">
+    <div className="relative flex-1 min-w-0 max-w-xl">
       <Search size={16} className="absolute left-3 top-3 text-slate-500" />
       <input className="inp pl-9" placeholder="Pesquisar clientes, produtos, pedidos…" value={q} onChange={e => setQ(e.target.value)} onKeyDown={e => e.key === 'Escape' && setQ('')} />
       {q.trim().length >= 2 && <Results q={q} go={to => { nav(to); setQ(''); }} />}
