@@ -17,6 +17,10 @@ import Notifications from './pages/Notifications';
 import CustomerDetail from './pages/CustomerDetail';
 import RoutesPage from './pages/Routes';
 import Stock from './pages/Stock';
+import Sales from './pages/Sales';
+import ProductDetail from './pages/ProductDetail';
+import RepDetail from './pages/RepDetail';
+import Profile from './pages/Profile';
 import Audit from './pages/Audit';
 import { configs } from './pages/configs';
 function Guard({ k, children }) { const { user } = useAuth(); return can(user.role, k) ? children : <Navigate to="/" replace />; }
@@ -40,6 +44,10 @@ export default function App() {
         <Route path="/clientes/:id" element={<Guard k="clientes"><CustomerDetail /></Guard>} />
         <Route path="/rotas" element={<Guard k="rotas"><RoutesPage /></Guard>} />
         <Route path="/auditoria" element={<Guard k="auditoria"><Audit /></Guard>} />
+        <Route path="/vendas" element={<Guard k="vendas"><Sales /></Guard>} />
+        <Route path="/produtos/:id" element={<Guard k="produtos"><ProductDetail /></Guard>} />
+        <Route path="/vendedores/:id" element={<Guard k="vendedores"><RepDetail /></Guard>} />
+        <Route path="/perfil" element={<Profile />} />
         <Route path="/stock" element={<Guard k="stock"><Stock /></Guard>} />
         {Object.entries(configs).filter(([k]) => k !== 'pedidos').map(([k, c]) => <Route key={k} path={'/' + k} element={<Guard k={k}><CrudPage cfg={c} /></Guard>} />)}
         <Route path="*" element={<Navigate to="/" replace />} />

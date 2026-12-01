@@ -32,6 +32,7 @@ export default function Orders() {
   const { items: customers } = useCollection('customers', dC);
   const { items: reps } = useCollection('representatives', dR);
   const { add: addMove } = useCollection('stockMovements', []);
+  const { add: addPay } = useCollection('payments', []);
   const [q, setQ] = useState(''), [sf, setSf] = useState(''), [form, setForm] = useState(null), [sel, setSel] = useState(null), [err, setErr] = useState(''), [scanOrd, setScanOrd] = useState(false);
   const isRep = user.role === 'VENDEDOR';
   const canDiscount = ['ADMIN', 'GERENTE'].includes(user.role);
@@ -87,8 +88,15 @@ export default function Orders() {
         if (!confirm(msg + '\n\nContinuar mesmo assim?')) return;
       }
     }
+    const paid = f.payment === 'Pago' ? t0.total : f.payment === 'Parcialmente Pago' ? Math.round(+f.paidAmount || 0) : 0;
+    if (f.payment === 'Parcialmente Pago' && !(paid > 0 && paid < t0.total)) return setErr('Indique o valor já pago (maior que zero e menor que o total).');
     const t = calc(lines, f.discountPct), num = await safeNumber('orders', 1000);
-    await add({ number: '#PED-' + num, date: new Date().toISOString(), customer: f.customer, rep: f.rep, stockSource: f.source, items: lines.map(i => ({ ...i, qty: +i.qty, price: +i.price })), ...t, discountPct: +f.discountPct || 0, paymentMethod: f.paymentMethod, payment: f.payment, deliveryMethod: f.deliveryMethod, deliveryDate: f.deliveryDate, notes: f.notes, status: 'Novo', stockDeducted: false, history: [{ status: 'Novo', by: user.name, at: new Date().toISOString() }] });
+    const ref = await add({ number: '#PED-' + num, paid, date: new Date().toISOString(), customer: f.customer, rep: f.rep, stockSource: f.source, items: lines.map(i => ({ ...i, qty: +i.qty, price: +i.price })), ...t, discountPct: +f.discountPct || 0, paymentMethod: f.paymentMethod, payment: f.payment, deliveryMethod: f.deliveryMethod, deliveryDate: f.deliveryDate, notes: f.notes, status: 'Novo', stockDeducted: false, history: [{ status: 'Novo', by: user.name, at: new Date().toISOString() }] });
+    // The amount paid at the time of the order is also recorded as a payment, so Cobranças and Caixa see it.
+    if (paid > 0) {
+      const pn = await safeNumber('payments');
+      await addPay({ number: 'PAG-' + (typeof pn === 'number' ? String(pn).padStart(5, '0') : pn), date: new Date().toISOString(), customer: f.customer, orderId: ref?.id || '', orderNumber: '#PED-' + num, amount: paid, method: f.paymentMethod, type: paid >= t.total ? 'Pagamento total' : 'Pagamento parcial', rep: user.name, repUid: user.uid, reference: '', notes: 'Registado no pedido', status: 'Válido' });
+    }
     setForm(null);
   };
   const setItem = (idx, k, v) => setForm(f => ({ ...f, items: f.items.map((it, n) => n !== idx ? it : k === 'productId' ? { ...it, productId: v, name: products.find(p => p.id === v)?.name, price: products.find(p => p.id === v)?.price || 0 } : { ...it, [k]: v }) }));
@@ -108,7 +116,7 @@ export default function Orders() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-white">Pedidos</h1><p className="text-slate-400">O stock é descontado quando o gestor confirma o pedido.</p></div>
-        <button className="btn" onClick={() => { setErr(''); setForm({ customer: '', rep: isRep ? user.name : reps[0]?.name || '', source: isRep ? 'rep' : 'main', items: [{ productId: '', qty: 1, price: 0 }], discountPct: 0, paymentMethod: settings.paymentMethods[0], payment: 'Por Pagar', deliveryMethod: 'Entrega', deliveryDate: '', notes: '' }); }}><Plus size={16} />Novo Pedido</button></div>
+        <button className="btn" onClick={() => { setErr(''); setForm({ customer: '', rep: isRep ? user.name : reps[0]?.name || '', source: isRep ? 'rep' : 'main', items: [{ productId: '', qty: 1, price: 0 }], discountPct: 0, paymentMethod: settings.paymentMethods[0], payment: 'Por Pagar', paidAmount: '', deliveryMethod: 'Entrega', deliveryDate: '', notes: '' }); }}><Plus size={16} />Novo Pedido</button></div>
       <div className="flex flex-wrap gap-2"><input className="inp max-w-xs" placeholder="Pesquisar…" value={q} onChange={e => setQ(e.target.value)} />
         <select className="inp max-w-xs" value={sf} onChange={e => setSf(e.target.value)}><option value="">Todos os estados</option>{STATUS.map(s => <option key={s}>{s}</option>)}</select></div>
       <div className="card overflow-x-auto"><table className="w-full text-sm"><thead className="text-left text-slate-400"><tr>{['Nº', 'Data', 'Cliente', 'Vendedor', 'Total', 'Pagamento', 'Estado'].map(h => <th key={h} className="p-3 font-medium">{h}</th>)}</tr></thead><tbody>
@@ -134,6 +142,7 @@ export default function Orders() {
             <label className="text-sm">Desconto (%)<input className="inp mt-1" type="number" min="0" max="100" disabled={!canDiscount} value={form.discountPct} onChange={e => setForm({ ...form, discountPct: e.target.value })} /></label>
             <label className="text-sm">Método de pagamento<select className="inp mt-1" value={form.paymentMethod} onChange={e => setForm({ ...form, paymentMethod: e.target.value })}>{settings.paymentMethods.map(m => <option key={m}>{m}</option>)}</select></label>
             <label className="text-sm">Pagamento<select className="inp mt-1" value={form.payment} onChange={e => setForm({ ...form, payment: e.target.value })}>{PAY.map(m => <option key={m}>{m}</option>)}</select></label>
+            {form.payment === 'Parcialmente Pago' && <label className="text-sm">Valor já pago (Kz)<input className="inp mt-1" type="number" min="1" value={form.paidAmount} onChange={e => setForm({ ...form, paidAmount: e.target.value })} /></label>}
             <label className="text-sm">Entrega<select className="inp mt-1" value={form.deliveryMethod} onChange={e => setForm({ ...form, deliveryMethod: e.target.value })}><option>Entrega</option><option>Levantamento</option></select></label>
             <label className="text-sm">Data de entrega<input className="inp mt-1" type="date" value={form.deliveryDate} onChange={e => setForm({ ...form, deliveryDate: e.target.value })} /></label>
             <label className="text-sm">Notas<input className="inp mt-1" value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} /></label></div>
@@ -145,6 +154,7 @@ export default function Orders() {
         <div onClick={e => e.stopPropagation()} className="card w-full max-w-md h-full overflow-y-auto p-6 space-y-4 rounded-none">
           <div className="flex justify-between"><div><h2 className="font-bold text-white text-lg">{cur.number}</h2><div className="text-sm text-slate-400">{cur.customer} · {cur.rep}</div></div><button aria-label="Fechar" onClick={() => setSel(null)}><X size={18} /></button></div>
           <div className="flex flex-wrap gap-2">
+            {!isRep && String(cur.number).includes('OFF-') && <button className="btn2" onClick={async () => { const n = await nextNumber('orders', 1000); await update(cur.id, { number: '#PED-' + n }); logAudit(user, 'Número definitivo', 'orders', cur.id, '#PED-' + n); }}>Atribuir número definitivo</button>}
             <button className="btn2" onClick={() => printReceipt(cur, { name: settings.companyName || 'DistribuiPro', nif: settings.nif, phone: settings.phone, address: settings.address })}><Printer size={16} />Imprimir recibo</button>
             <a className="btn" target="_blank" rel="noreferrer" href={whatsappUrl(cur, customers.find(c => c.name === cur.customer)?.phone, { name: settings.companyName || 'DistribuiPro' })}><MessageCircle size={16} />WhatsApp</a></div>
           <div><div className="text-xs text-slate-400 mb-1">Estado do pedido</div>

@@ -39,7 +39,7 @@ export function useCollection(name, demo, max = 0) {
     return onSnapshot(q, s => setItems(s.docs.map(d => ({ id: d.id, ...d.data() }))), e => console.warn(name + ':', e.code));
   }, [name, !!pol, scope && scope[0], val, max]);
   // Offline, Firestore keeps the write in its local queue and only confirms later, so we must not wait for the server.
-  const add = async v => db ? (async () => { const ref = doc(collection(db, name)); const p = setDoc(ref, { ...v, createdAt: serverTimestamp() }); if (!navigator.onLine) p.catch(e => console.warn(e.code)); else await p; if (AUDITED.has(name)) logAudit(user, 'Criar', name, ref.id, v.name || v.number || v.customer || ''); return ref; })() : setItems(p => [{ id: 'l' + Date.now() + Math.random().toString(36).slice(2, 5), ...v }, ...p]);
+  const add = async v => db ? (async () => { const ref = doc(collection(db, name)); const p = setDoc(ref, { ...v, createdAt: serverTimestamp() }); if (!navigator.onLine) p.catch(e => console.warn(e.code)); else await p; if (AUDITED.has(name)) logAudit(user, 'Criar', name, ref.id, v.name || v.number || v.customer || ''); return ref; })() : (() => { const id = 'l' + Date.now() + Math.random().toString(36).slice(2, 5); setItems(p => [{ id, ...v }, ...p]); return { id }; })();
   const update = async (id, v) => db ? (() => { if (AUDITED.has(name)) logAudit(user, 'Editar', name, id, Object.keys(v).join(', ')); const p = updateDoc(doc(db, name, id), v); if (!navigator.onLine) { p.catch(e => console.warn(e.code)); return; } return p; })() : setItems(p => p.map(i => i.id === id ? { ...i, ...v } : i));
   return { items, add, update };
 }

@@ -98,6 +98,7 @@ export default function CrudPage({ cfg }) {
               : <input name={k} type={t || 'text'} step={t === 'number' ? 'any' : undefined} required={k === 'name' || k === 'customer'} defaultValue={edit[k] ?? ''} className="inp mt-1" />}</label>)}
           {err && <p className="text-sm text-red-400">{err}</p>}
           <button className="btn w-full justify-center">Guardar {cfg.single.toLowerCase()}</button>
+          {edit.id && cfg.detailBase && <Link to={cfg.detailBase + '/' + edit.id} className="btn2 w-full justify-center">Ver detalhes</Link>}
           {edit.id && cfg.toggleActive && <button type="button" className="btn2 w-full justify-center" onClick={async () => { if (confirm((edit.active === false ? 'Activar ' : 'Desactivar ') + edit.name + '?')) { await update(edit.id, { active: edit.active === false }); setEdit(null); } }}>{edit.active === false ? 'Activar' : 'Desactivar'} {cfg.single.toLowerCase()}</button>}</form>{scan && <BarcodeScanner onCode={c => { setBar(c); setScan(false); }} onClose={() => setScan(false)} />}</div>}
     </div>
   );
